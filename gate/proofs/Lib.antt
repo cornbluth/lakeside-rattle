@@ -6,7 +6,7 @@ from Rattle.core.specs.Lemmas.Unsafe.Elements use take_next, at_take
 from native.List use elements, get_elem?, lengths
 from native.Bool use eqb-eq-true_iff, eqb-eq-false_iff
 from Rattle.gate.specs use member, ok, grant_id, grantable
-from Rattle.gate.crate.needs use is_used-returns-then-used-id-goal, is_used-returns-goal, decide-returns-then-not-is_used-clause-granted-goal, decide-returns-then-not-is_used-clause-spent-goal
+from Rattle.gate.crate.needs use is_used-returns-then-used-id-goal, is_used-returns-goal, decide-returns-then-not-is_used-clause-granted-goal, decide-returns-then-not-is_used-clause-spent-goal, decide-returns-clause-denied-goal
 from Rattle.gate.types use Token, Request
 from Prim.Native.Nat use suc, zero
 from RattleGenerated.Prelude use Bool, List, Some, [], cond, eqb, false, true, ℕ, length, ◌<◌, ◌≡◌, ◌≢◌, ◌∷◌, ◌++◌, ◌-◌
@@ -34,11 +34,19 @@ grantable-of-get [] _ _ _ _ _ h _ = absurd (grind (get_elem?, h))
 grantable-of-get (x ∷ xs) r at used zero t h ok-t = grind (grantable, get_elem?, h, ok-t)
 grantable-of-get (x ∷ xs) r at used (suc j) t h ok-t = grind (grantable, grantable-of-get xs r at used j t (grind (get_elem?, h)) ok-t)
 
+-- no token before the end may be spent, so the list is not grantable
+pub grantable-none : (xs : List Token) (r : Request) (at : ℕ) (used : List ℕ) → ((j : ℕ) → j < length xs → (u : Token) → get_elem? xs j ≡ Some u → ok r at u used ≡ false) → grantable r at xs used ≡ false
+grantable-none [] _ _ _ _ = grind (grantable)
+grantable-none (x ∷ xs) r at used h = grind (grantable, h zero, grantable-none xs r at used (λ j p u q. h (suc j) (grind (p)) u (grind (get_elem?, q))))
+
 pub decide-returns-then-not-is_used-clause-granted {𝓁} : decide-returns-then-not-is_used-clause-granted-goal {𝓁}
 decide-returns-then-not-is_used-clause-granted known = grind (grantable-of-get, known.element-tokens.is)
 
 pub decide-returns-then-not-is_used-clause-spent {𝓁} : decide-returns-then-not-is_used-clause-spent-goal {𝓁}
 decide-returns-then-not-is_used-clause-spent known = grind (grant-at, known.element-tokens.is, known.loop-i.invariant)
+
+pub decide-returns-clause-denied {𝓁} : decide-returns-clause-denied-goal {𝓁}
+decide-returns-clause-denied known = grind (grantable-none, known.loop-i.invariant)
 
 pub is_used-returns-then-used-id {𝓁} : is_used-returns-then-used-id-goal {𝓁}
 is_used-returns-then-used-id known = grind (member-of-get, known.element-used.is)

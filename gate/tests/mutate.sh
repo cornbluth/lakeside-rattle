@@ -58,6 +58,8 @@ m "no expiry check" ' && at - t.issued_at < t.ttl' ''
 m "no single-use check" '
             && !is_used(used, t.id)' ''
 m "allow without recording" 'used.push(t.id);' ''
+m "deny a spendable token" 'used.push(t.id);
+            return Decision::Allow;' 'return Decision::Deny;'
 
 cp "$KEEP" "$LIB"
 if "$BAZEL" build //:gate >/dev/null 2>&1; then

@@ -10,11 +10,12 @@ An approval check for consequential actions by an AI agent (first target: Claude
 
 `decide` in `src/lib.rt` is `#[total]` and its build verifies with no open goals and no axioms. The proof checks the contract in `decide`'s `ensures` clauses, the loop invariants in `proofs/Invariants.antt`, and the lemmas in `proofs/Lib.antt`.
 
-`decide` has three `ensures` clauses:
+`decide` has four `ensures` clauses:
 
 - `granted`: `Allow` only if some token is spendable for this request now (`specs.grantable`).
 - `spent`: on `Allow`, the new `used` list is the old one plus the id of the first spendable token (`specs.grant_id`).
 - `unchanged`: on `Deny`, `used` does not change.
+- `denied`: `Deny` only if no token is spendable. Together with `granted`, `Allow` happens exactly when some token is spendable.
 
 "Spendable" is `specs.ok`: same agent, action and target, requested scope bits all in the token, `issued_at ≤ at`, `at − issued_at < ttl`, and id not in `used`.
 
@@ -28,7 +29,7 @@ An approval check for consequential actions by an AI agent (first target: Claude
 | I6 Totality | `decide` never panics and terminates. Running out of stack or heap is not ruled out. | `#![total]` |
 | I7 Monotonic state | `used` only grows, by the granted id. | `spent`, `unchanged` |
 
-The contract says when `Allow` may happen. It does not say when it must: a gate that always denied would also verify. The end-to-end runs are what show it allows valid requests.
+The contract now says both when `Allow` may happen (`granted`) and when it must (`denied`), so a gate that always denied no longer verifies. The end-to-end runs still check the real binary and the shell around it.
 
 Mutation checks on the current code, all refused by the build: allow with no token; drop the agent, action, target or scope check; drop the not-before check; drop the expiry check; drop the single-use check; allow without recording the id.
 

@@ -50,6 +50,7 @@ pub fn decide(tokens: &[Token], used: &mut Vec<u8>, req: &Request, at: u32) -> D
     ensures granted { result ≡ types.Allow → specs.grantable req.now at tokens.now used.old ≡ true }
     ensures spent { result ≡ types.Allow → used.new ≡ used.old ++ [ specs.grant_id req.now at tokens.now used.old ] }
     ensures unchanged { result ≡ types.Deny → used.new ≡ used.old }
+    ensures denied { result ≡ types.Deny → specs.grantable req.now at tokens.now used.old ≡ false }
 {
     let mut i = 0;
     while i < tokens.len() {
