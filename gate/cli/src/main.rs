@@ -3,14 +3,17 @@
 //!
 //! Usage: `gate_cli TOKENS STATE < request`
 //!   TOKENS: one token per line: `id agent action target scope issued_at ttl`
-//!   STATE:  the spent token ids, one per line (created if missing)
+//!   STATE:  the spent token ids, one per line (created if missing; any
+//!           other read error is fatal)
 //!   request on stdin: `agent action target scope now`
-//! Prints `ALLOW` or `DENY`. On ALLOW the granted id is appended to STATE.
+//! Prints `ALLOW` or `DENY`. On ALLOW the granted id is appended to STATE,
+//! by writing `STATE.tmp` and renaming it over STATE.
+//! It takes no lock: callers that can run at once must hold one (the hook does).
 //! Exit codes: 0 decision made, 2 usage or input error.
 
 use gate::{decide, Decision, Request, Token};
 use std::fs;
-use std::io::{self, Read};
+use std::io::{self, ErrorKind, Read};
 use std::process::exit;
 
 fn fail(msg: &str) -> ! {
@@ -48,7 +51,14 @@ fn main() {
         });
     }
 
-    let state_text = fs::read_to_string(&args[2]).unwrap_or_default();
+    // A missing state file means nothing is spent yet. Any other read error
+    // (permissions, a directory, bad UTF-8) is fatal: reading it as empty
+    // would re-enable every spent token.
+    let state_text = match fs::read_to_string(&args[2]) {
+        Ok(text) => text,
+        Err(e) if e.kind() == ErrorKind::NotFound => String::new(),
+        Err(_) => fail("cannot read STATE"),
+    };
     let mut used: Vec<u8> = Vec::new();
     for line in state_text.lines().filter(|l| !l.trim().is_empty()) {
         let n = numbers(line);
@@ -74,8 +84,12 @@ fn main() {
 
     match decide(&tokens, &mut used, &req, now) {
         Decision::Allow => {
+            // Write a temporary file and rename it over STATE, so a crash
+            // leaves either the old state or the new one, never half of it.
             let text: String = used.iter().map(|id| format!("{id}\n")).collect();
-            fs::write(&args[2], text).unwrap_or_else(|_| fail("cannot write STATE"));
+            let tmp = format!("{}.tmp", args[2]);
+            fs::write(&tmp, text).unwrap_or_else(|_| fail("cannot write STATE"));
+            fs::rename(&tmp, &args[2]).unwrap_or_else(|_| fail("cannot write STATE"));
             println!("ALLOW");
         }
         Decision::Deny => println!("DENY"),

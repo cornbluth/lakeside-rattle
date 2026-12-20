@@ -41,14 +41,14 @@ The proof is only as good as its specification. `specs/Lib.antt` is written by h
 Taken from the blueprint, plus what the slices added.
 
 - **The token issuer.** That the Telegram bot issues a token only after a real tap. Nothing issues tokens yet. Tokens are written by hand.
-- **The state file.** Its integrity between runs (another writer, deletion, rollback). The shell rewrites the whole file on `ALLOW`, not atomically, so a crash mid-write can corrupt it. A rollback of the file re-enables spent tokens.
+- **The state file.** Its integrity between runs (another writer, deletion, rollback). On `ALLOW` the shell writes `STATE.tmp` and renames it over the state file, so a crash leaves the old or the new list, not half of one. It does not `fsync`, so a power loss can still lose the last write. A missing file reads as empty; any other read error stops the shell. A rollback or deletion of the file re-enables spent tokens.
 - **The clock.** `now` is an input. The hook takes it from `date +%s`. A wrong clock can extend or cut expiry.
 - **The caller.** That Claude Code consults the gate. The hook covers Bash only. Edits, other tools, and any agent that bypasses the hook are not checked.
-- **The hook's matching.** It matches command text with a short list (`git push`, `rm`, sending `curl`/`wget`). `git -C dir push`, `/bin/rm`, aliases, scripts that run these commands, and encoded commands slip past.
+- **The hook's matching.** It matches command text against a short list (`git push`, `rm`, sending `curl`/`wget`), now including `git -C dir push`, `/bin/rm`, `\rm`, subshells, substitutions and quoted commands. Aliases, functions, scripts that run these commands, `eval`, encoded commands and other tools that push or send still slip past. See `hook/PATTERNS.md`.
 - **The shell.** `gate_cli` is in the Rust dialect and not proved. It is memory-safe, but it is trusted to pass the decision and state through correctly. A bug there is not covered by the proof.
 - **Target and identifiers.** The hook always uses target 1 and agent 1. A token therefore covers every repo and host. Ids are `u8`: at most 256 agents, actions, targets and tokens. `gate_cli` rejects larger numbers.
 - **Rattle itself.** Rattle's own threat model applies: the trusted frontend, the x86 and Linux model gap, and the trusted compiler. The proof says nothing about the compiled executable's behaviour beyond the library it calls.
-- **Concurrency.** There is no lock. Two calls that read the state file at the same time can both spend the same token.
+- **Concurrency.** The hook holds `flock` on `$GATE_DIR/lock` around `gate_cli`. `gate_cli` itself takes no lock, so anything that calls it directly, without the hook, can still race.
 - **Denial of service.** Anyone who can write the token or state file can block legitimate work. With no tokens, every matched command is denied.
 
 ## Attacks considered
@@ -59,12 +59,14 @@ Taken from the blueprint, plus what the slices added.
 | Use a token after its window | Denied (I3). |
 | Use a token for another action, agent or target | Denied (I4). |
 | Ask for more scope than the token grants | Denied (I5). |
-| Edit the token file to add a token | Not stopped. The file is trusted. |
-| Edit or delete the state file to reset spent tokens | Not stopped. |
+| Edit the token file to add a token | The hook blocks file tools aimed inside the gate directory and Bash commands that name it. Not stopped by other routes (symlinks, globs, scripts). The file is trusted. |
+| Edit or delete the state file to reset spent tokens | Same as above. |
+| Join two actions in one command to spend one token | Blocked by the hook before the gate is asked. |
+| Make the state file unreadable so spent ids look unspent | Stopped: only a missing file reads as empty. |
 | Rename a command to dodge the pattern list | Not stopped. |
 | Run the hook with a missing binary | Blocked (fails closed). |
 | Send the hook unreadable input | Blocked (fails closed). |
-| Race two calls on one token | Not stopped. |
+| Race two calls on one token | Stopped by the hook's lock. Not stopped for direct `gate_cli` calls. |
 
 ## Accepted risks
 
@@ -73,7 +75,7 @@ Taken from the blueprint, plus what the slices added.
 
 ## Before relying on this
 
-1. Move the state file update to a write-then-rename, and lock it while deciding.
+1. Done in part: the state update is write-then-rename and the hook locks around it. Add `fsync`, and move the lock into `gate_cli`.
 2. Build the issuer, so tokens come from an approval and not a hand edit.
 3. Store the token and state files outside the agent's writable area, or sign them.
 4. Gate Bash by structure (parse the command), not by text patterns.

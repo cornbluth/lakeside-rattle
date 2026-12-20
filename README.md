@@ -42,7 +42,7 @@ $ echo '7 3 5 1 121' | gate_cli tokens.txt state.txt
 DENY
 ```
 
-It exits 0 after a decision and 2 on bad input. The hook and its limits are in [`gate/hook/PATTERNS.md`](gate/hook/PATTERNS.md).
+It exits 0 after a decision and 2 on bad input. The hook, how to wire it into Claude Code, and its limits are in [`gate/hook/PATTERNS.md`](gate/hook/PATTERNS.md). `gate/hook/test-hook.sh` tests the hook against a stub gate and needs no Rattle toolchain.
 
 ## Reproduce
 
