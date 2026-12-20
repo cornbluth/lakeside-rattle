@@ -10,7 +10,7 @@ Rattle looks like Rust, and its build fails unless the proofs about the code che
 |---|---|
 | `gate/` verified decision core, CLI, Claude Code hook script | Built |
 | Token issuer (Telegram approval) | **Not built.** Tokens are written by hand. |
-| Hook inside a live Claude Code session | **Not tried.** Tested only with sample input. |
+| Hook inside a live Claude Code session | Tried once, in one test project: a `git push` was allowed, then denied on replay. `rm`, `curl` and the file-tool block are tested only with sample input. |
 | `eval/` benchmark of Claude writing Rattle | **Not built.** There are no results. |
 
 ## What is proved
