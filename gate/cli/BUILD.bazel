@@ -1,0 +1,12 @@
+# Copyright 2026 Lakeside Tech
+# SPDX-License-Identifier: Apache-2.0
+
+load("@rattle//bazel:rules.bzl", "rattle_binary")
+
+rattle_binary(
+    name = "gate_cli",
+    deps = [
+        "//:gate",
+        "@rattle//library/std",
+    ],
+)
