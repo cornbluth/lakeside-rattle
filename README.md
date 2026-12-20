@@ -11,7 +11,6 @@ Rattle looks like Rust, and its build fails unless the proofs about the code che
 | `gate/` verified decision core, CLI, Claude Code hook script | Built |
 | Token issuer (Telegram approval) | **Not built.** Tokens are written by hand. |
 | Hook inside a live Claude Code session | Tried once, in one test project: a `git push` was allowed, then denied on replay. `rm`, `curl` and the file-tool block are tested only with sample input. |
-| `eval/` benchmark of Claude writing Rattle | **Not built.** There are no results. |
 
 ## What is proved
 
@@ -22,9 +21,11 @@ Rattle looks like Rust, and its build fails unless the proofs about the code che
 - is inside its time window, and
 - has not been spent.
 
-On `Allow` it records that token's id. On `Deny` it changes nothing. It does not panic and it terminates. The proof uses no axioms.
+It also denies only when no such token exists, so a valid request is always allowed. On `Allow` it records that token's id. On `Deny` it changes nothing. It does not panic and it terminates. The proof uses no axioms.
 
-It is **not** proved that a valid request is always allowed, that the command-line shell is correct, that the state or token files are intact, or that the agent asks at all. Read [`gate/THREAT_MODEL.md`](gate/THREAT_MODEL.md) before relying on any of it.
+It is **not** proved that the command-line shell is correct, that the state or token files are intact, or that the agent asks at all. Read [`gate/THREAT_MODEL.md`](gate/THREAT_MODEL.md) before relying on any of it.
+
+What we learned building it is in [`FINDINGS.md`](FINDINGS.md).
 
 ## Use
 
