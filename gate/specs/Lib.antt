@@ -1,9 +1,17 @@
 from Prim.Native.Nat use suc, zero
 from RattleGenerated.Prelude use
-    Bool, List, [], cond, eqb, false, true, ℕ, length, ltb, ◌<◌, ◌≡◌, ◌∷◌, ◌++◌
-from native.List use get_elem?
+    Bool, List, [], cond, eqb, false, true, ℕ, ◌≡◌, ◌∷◌, bit_and
+from Rattle.gate.types use Token, Request
 from std.Bool use cond
 
-abbrev pub has : ℕ → List ℕ → Bool
-has _ [] = false
-has x (y ∷ ys) = cond (eqb x y) true (has x ys)
+-- the scope bits of a are all in b
+abbrev pub subset : ℕ → ℕ → Bool
+subset a b = eqb (bit_and a b) a
+
+-- token t matches request r: same agent, action and target, and covers its scope
+abbrev pub binds : Request → Token → Bool
+binds r t = cond (eqb r.agent t.agent) (cond (eqb r.action t.action) (cond (eqb r.target t.target) (subset r.scope t.scope) false) false) false
+
+abbrev pub covered : Request → List Token → Bool
+covered _ [] = false
+covered r (t ∷ ts) = cond (binds r t) true (covered r ts)

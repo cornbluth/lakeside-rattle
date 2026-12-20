@@ -1,20 +1,42 @@
 #![total]
 
-/// Slice 1: default deny (I1) and totality (I6).
-/// Allow only when the requested action is among the issued tokens.
+/// A token issued after a human approval. Its scope is a bit set.
+#[derive(Drop)]
+pub struct Token {
+    pub agent: u8,
+    pub action: u8,
+    pub target: u8,
+    pub scope: u8,
+}
+
+/// A request from an agent for one consequential action.
+#[derive(Drop)]
+pub struct Request {
+    pub agent: u8,
+    pub action: u8,
+    pub target: u8,
+    pub scope: u8,
+}
+
 #[derive(Drop)]
 pub enum Decision {
     Allow,
     Deny,
 }
 
+/// Slices 1 and 2: default deny (I1), binding (I4), no escalation (I5), totality (I6).
+/// Allow only when some issued token matches the request's agent, action and target,
+/// and the token's scope covers every bit the request asks for.
 #[total]
-pub fn decide(issued: &[u8], action: u8) -> Decision
-    ensures { result ≡ types.Allow → specs.has action issued.now ≡ true }
+pub fn decide(tokens: &[Token], req: &Request) -> Decision
+    ensures { result ≡ types.Allow → specs.covered req.now tokens.now ≡ true }
 {
     let mut i = 0;
-    while i < issued.len() {
-        if issued[i] == action {
+    while i < tokens.len() {
+        let t = &tokens[i];
+        if t.agent == req.agent && t.action == req.action && t.target == req.target
+            && (req.scope & t.scope) == req.scope
+        {
             return Decision::Allow;
         }
         i += 1;

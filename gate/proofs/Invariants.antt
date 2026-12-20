@@ -2,14 +2,15 @@ from RattleGenerated.Prelude use ThisTarget
 mod invariants ⦃this_target : ThisTarget⦄ where
 
 from Rattle.gate.crate.given use decide-given
-from Rattle.gate.specs use has
+from Rattle.gate.specs use binds
+from Rattle.gate.types use Token, Request
 from Prim.Native.Nat use suc, zero
 from RattleGenerated.Prelude use
-    Bool, List, Some, [], cond, eqb, false, true, ℕ, length, ltb, take, ◌<◌, ◌≡◌, ◌≢◌, ◌∷◌, ◌++◌, ◌-◌
+    Bool, List, Some, [], cond, eqb, false, true, ℕ, length, ◌<◌, ◌≡◌, ◌≢◌, ◌∷◌, ◌-◌
 from native.List use get_elem?
 
 abbrev pub decide {𝓁} : decide-given {𝓁, _}
 decide = record {
-  loop-i = λ now. (j : ℕ) → j < now.i → get_elem? now.issued.now j ≢ Some now.action;
-  loop-i-measure = λ now. length now.issued - now.i;
+  loop-i = λ now. (j : ℕ) → j < now.i → (t : Token) → get_elem? now.tokens.now j ≡ Some t → binds now.req.now t ≡ false;
+  loop-i-measure = λ now. length now.tokens - now.i;
 }

@@ -5,18 +5,19 @@ from Rattle.core.specs.Lemmas.Auto use auto
 from Rattle.core.specs.Lemmas.Unsafe.Elements use take_next, at_take
 from native.List use elements, get_elem?, lengths
 from native.Bool use eqb-eq-true_iff, eqb-eq-false_iff
-from Rattle.gate.specs use has
-from Rattle.gate.crate.needs use decide-returns-then-issued-action-goal
+from Rattle.gate.specs use binds, covered, subset
+from Rattle.gate.crate.needs use decide-returns-then-scope-scope-goal
+from Rattle.gate.types use Token, Request
 from Prim.Native.Nat use suc, zero
-from RattleGenerated.Prelude use Bool, List, Some, [], cond, eqb, false, true, ℕ, length, take, ◌<◌, ◌≡◌, ◌∷◌, ◌++◌, ◌-◌, ◌≢◌, inl, inr
+from RattleGenerated.Prelude use Bool, List, Some, [], cond, eqb, false, true, ℕ, length, ◌<◌, ◌≡◌, ◌∷◌, ◌++◌, ◌-◌, ◌≢◌
 
--- has a xs is true when the element at i equals a
-pub has-of-get : (xs : List ℕ) (i a : ℕ) → get_elem? xs i ≡ Some a → has a xs ≡ true
-has-of-get [] _ _ h = absurd (grind (get_elem?, h))
-has-of-get (x ∷ xs) zero a h = grind (has, get_elem?, h, eqb-eq-true_iff a x)
-has-of-get (x ∷ xs) (suc j) a h = grind (has, has-of-get xs j a (grind (get_elem?, h)))
+-- covered r xs is true when the token at i binds r
+pub covered-of-get : (xs : List Token) (r : Request) (i : ℕ) (t : Token) → get_elem? xs i ≡ Some t → binds r t ≡ true → covered r xs ≡ true
+covered-of-get [] _ _ _ h _ = absurd (grind (get_elem?, h))
+covered-of-get (x ∷ xs) r zero t h b = grind (covered, get_elem?, h, b)
+covered-of-get (x ∷ xs) r (suc j) t h b = grind (covered, covered-of-get xs r j t (grind (get_elem?, h)) b)
 
-pub decide-returns-then-issued-action {𝓁} : decide-returns-then-issued-action-goal {𝓁}
-decide-returns-then-issued-action known = grind (has-of-get, known.element-issued.is, known.if-issued-action.is)
+pub decide-returns-then-scope-scope {𝓁} : decide-returns-then-scope-scope-goal {𝓁}
+decide-returns-then-scope-scope known = grind (covered-of-get, known.element-tokens.is)
 
 pub ruleset default_tactic = (auto, take_next, at_take)
