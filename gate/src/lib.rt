@@ -1,12 +1,15 @@
 #![total]
 
-/// A token issued after a human approval. Its scope is a bit set.
+/// A token issued after a human approval. It is valid from `issued_at` for `ttl` ticks.
 #[derive(Drop)]
 pub struct Token {
+    pub id: u8,
     pub agent: u8,
     pub action: u8,
     pub target: u8,
     pub scope: u8,
+    pub issued_at: u32,
+    pub ttl: u32,
 }
 
 /// A request from an agent for one consequential action.
@@ -24,19 +27,38 @@ pub enum Decision {
     Deny,
 }
 
-/// Slices 1 and 2: default deny (I1), binding (I4), no escalation (I5), totality (I6).
-/// Allow only when some issued token matches the request's agent, action and target,
-/// and the token's scope covers every bit the request asks for.
+/// Is the id already spent?
 #[total]
-pub fn decide(tokens: &[Token], req: &Request) -> Decision
-    ensures { result ≡ types.Allow → specs.covered req.now tokens.now ≡ true }
+fn is_used(used: &[u8], id: u8) -> bool
+    ensures { result ≡ specs.member id used.now }
+{
+    let mut k = 0;
+    while k < used.len() {
+        if used[k] == id {
+            return true;
+        }
+        k += 1;
+    }
+    false
+}
+
+/// Slices 1 to 3: default deny (I1), binding (I4), no escalation (I5),
+/// single use (I2), expiry (I3), monotonic state (I7), totality (I6).
+/// On Allow, the token's id is appended to `used`; on Deny, `used` is unchanged.
+#[total]
+pub fn decide(tokens: &[Token], used: &mut Vec<u8>, req: &Request, at: u32) -> Decision
+    ensures { result ≡ types.Allow → used.new ≡ used.old ++ [ specs.grant_id req.now at tokens.now used.old ] }
+    ensures { result ≡ types.Deny → used.new ≡ used.old }
 {
     let mut i = 0;
     while i < tokens.len() {
         let t = &tokens[i];
         if t.agent == req.agent && t.action == req.action && t.target == req.target
             && (req.scope & t.scope) == req.scope
+            && at >= t.issued_at && at - t.issued_at < t.ttl
+            && !is_used(used, t.id)
         {
+            used.push(t.id);
             return Decision::Allow;
         }
         i += 1;

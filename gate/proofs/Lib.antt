@@ -5,19 +5,36 @@ from Rattle.core.specs.Lemmas.Auto use auto
 from Rattle.core.specs.Lemmas.Unsafe.Elements use take_next, at_take
 from native.List use elements, get_elem?, lengths
 from native.Bool use eqb-eq-true_iff, eqb-eq-false_iff
-from Rattle.gate.specs use binds, covered, subset
-from Rattle.gate.crate.needs use decide-returns-then-scope-scope-goal
+from Rattle.gate.specs use member, ok, grant_id
+from Rattle.gate.crate.needs use is_used-returns-then-used-id-goal, is_used-returns-goal, decide-returns-then-not-is_used-goal
 from Rattle.gate.types use Token, Request
 from Prim.Native.Nat use suc, zero
-from RattleGenerated.Prelude use Bool, List, Some, [], cond, eqb, false, true, ℕ, length, ◌<◌, ◌≡◌, ◌∷◌, ◌++◌, ◌-◌, ◌≢◌
+from RattleGenerated.Prelude use Bool, List, Some, [], cond, eqb, false, true, ℕ, length, ◌<◌, ◌≡◌, ◌≢◌, ◌∷◌, ◌++◌, ◌-◌
 
--- covered r xs is true when the token at i binds r
-pub covered-of-get : (xs : List Token) (r : Request) (i : ℕ) (t : Token) → get_elem? xs i ≡ Some t → binds r t ≡ true → covered r xs ≡ true
-covered-of-get [] _ _ _ h _ = absurd (grind (get_elem?, h))
-covered-of-get (x ∷ xs) r zero t h b = grind (covered, get_elem?, h, b)
-covered-of-get (x ∷ xs) r (suc j) t h b = grind (covered, covered-of-get xs r j t (grind (get_elem?, h)) b)
+-- member a xs is true when the element at i equals a
+pub member-of-get : (xs : List ℕ) (i a : ℕ) → get_elem? xs i ≡ Some a → member a xs ≡ true
+member-of-get [] _ _ h = absurd (grind (get_elem?, h))
+member-of-get (x ∷ xs) zero a h = grind (member, get_elem?, h, eqb-eq-true_iff a x)
+member-of-get (x ∷ xs) (suc j) a h = grind (member, member-of-get xs j a (grind (get_elem?, h)))
 
-pub decide-returns-then-scope-scope {𝓁} : decide-returns-then-scope-scope-goal {𝓁}
-decide-returns-then-scope-scope known = grind (covered-of-get, known.element-tokens.is)
+-- member a xs is false when no index below the length holds a
+pub member-none : (xs : List ℕ) (a : ℕ) → ((j : ℕ) → j < length xs → get_elem? xs j ≢ Some a) → member a xs ≡ false
+member-none [] _ _ = grind (member)
+member-none (x ∷ xs) a h = grind (member, eqb-eq-false_iff a x, member-none xs a (λ j p. grind (get_elem?, h (suc j) (grind (p)))), h zero)
+
+-- the first token that may be spent is the one granted
+pub grant-at : (xs : List Token) (r : Request) (at : ℕ) (used : List ℕ) (i : ℕ) (t : Token) → get_elem? xs i ≡ Some t → ok r at t used ≡ true → ((j : ℕ) → j < i → (u : Token) → get_elem? xs j ≡ Some u → ok r at u used ≡ false) → grant_id r at xs used ≡ t.id
+grant-at [] _ _ _ _ _ h _ _ = absurd (grind (get_elem?, h))
+grant-at (x ∷ xs) r at used zero t h ok-t _ = grind (grant_id, get_elem?, h, ok-t)
+grant-at (x ∷ xs) r at used (suc j) t h ok-t prev = grind (grant_id, grant-at xs r at used j t (grind (get_elem?, h)) ok-t (λ k p u q. prev (suc k) (grind p) u (grind (get_elem?, q))))
+
+pub decide-returns-then-not-is_used {𝓁} : decide-returns-then-not-is_used-goal {𝓁}
+decide-returns-then-not-is_used known = grind (grant-at, known.element-tokens.is, known.loop-i.invariant)
+
+pub is_used-returns-then-used-id {𝓁} : is_used-returns-then-used-id-goal {𝓁}
+is_used-returns-then-used-id known = grind (member-of-get, known.element-used.is)
+
+pub is_used-returns {𝓁} : is_used-returns-goal {𝓁}
+is_used-returns known = grind (member-none, known.loop-k.invariant)
 
 pub ruleset default_tactic = (auto, take_next, at_take)

@@ -1,17 +1,21 @@
 from Prim.Native.Nat use suc, zero
 from RattleGenerated.Prelude use
-    Bool, List, [], cond, eqb, false, true, ℕ, ◌≡◌, ◌∷◌, bit_and
+    Bool, List, [], cond, eqb, false, true, ℕ, ◌≡◌, ◌∷◌, ◌-◌, leb, ltb, bit_and
 from Rattle.gate.types use Token, Request
 from std.Bool use cond
 
--- the scope bits of a are all in b
+abbrev pub member : ℕ → List ℕ → Bool
+member _ [] = false
+member x (y ∷ ys) = cond (eqb x y) true (member x ys)
+
 abbrev pub subset : ℕ → ℕ → Bool
 subset a b = eqb (bit_and a b) a
 
--- token t matches request r: same agent, action and target, and covers its scope
-abbrev pub binds : Request → Token → Bool
-binds r t = cond (eqb r.agent t.agent) (cond (eqb r.action t.action) (cond (eqb r.target t.target) (subset r.scope t.scope) false) false) false
+-- token t may be spent for request r at time now, given the spent ids
+abbrev pub ok : Request → ℕ → Token → List ℕ → Bool
+ok r now t used = cond (eqb r.agent t.agent) (cond (eqb r.action t.action) (cond (eqb r.target t.target) (cond (subset r.scope t.scope) (cond (leb t.issued_at now) (cond (ltb (now - t.issued_at) t.ttl) (cond (member t.id used) false true) false) false) false) false) false) false
 
-abbrev pub covered : Request → List Token → Bool
-covered _ [] = false
-covered r (t ∷ ts) = cond (binds r t) true (covered r ts)
+-- the id of the first token that may be spent, or 0 when none may
+abbrev pub grant_id : Request → ℕ → List Token → List ℕ → ℕ
+grant_id _ _ [] _ = zero
+grant_id r now (t ∷ ts) used = cond (ok r now t used) t.id (grant_id r now ts used)

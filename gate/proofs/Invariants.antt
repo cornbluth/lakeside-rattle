@@ -1,16 +1,22 @@
 from RattleGenerated.Prelude use ThisTarget
 mod invariants ⦃this_target : ThisTarget⦄ where
 
-from Rattle.gate.crate.given use decide-given
-from Rattle.gate.specs use binds
+from Rattle.gate.crate.given use decide-given, is_used-given
+from Rattle.gate.specs use ok, member
 from Rattle.gate.types use Token, Request
 from Prim.Native.Nat use suc, zero
 from RattleGenerated.Prelude use
     Bool, List, Some, [], cond, eqb, false, true, ℕ, length, ◌<◌, ◌≡◌, ◌≢◌, ◌∷◌, ◌-◌
 from native.List use get_elem?
 
+abbrev pub is_used {𝓁} : is_used-given {𝓁, _}
+is_used = record {
+  loop-k = λ now. (j : ℕ) → j < now.k → get_elem? now.used.now j ≢ Some now.id;
+  loop-k-measure = λ now. length now.used - now.k;
+}
+
 abbrev pub decide {𝓁} : decide-given {𝓁, _}
 decide = record {
-  loop-i = λ now. (j : ℕ) → j < now.i → (t : Token) → get_elem? now.tokens.now j ≡ Some t → binds now.req.now t ≡ false;
+  loop-i = λ now. (j : ℕ) → j < now.i → (t : Token) → get_elem? now.tokens.now j ≡ Some t → ok now.req.now now.at t now.used.old ≡ false;
   loop-i-measure = λ now. length now.tokens - now.i;
 }
