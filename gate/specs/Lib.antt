@@ -19,3 +19,8 @@ ok r now t used = cond (eqb r.agent t.agent) (cond (eqb r.action t.action) (cond
 abbrev pub grant_id : Request → ℕ → List Token → List ℕ → ℕ
 grant_id _ _ [] _ = zero
 grant_id r now (t ∷ ts) used = cond (ok r now t used) t.id (grant_id r now ts used)
+
+-- some token may be spent for this request
+abbrev pub grantable : Request → ℕ → List Token → List ℕ → Bool
+grantable _ _ [] _ = false
+grantable r now (t ∷ ts) used = cond (ok r now t used) true (grantable r now ts used)

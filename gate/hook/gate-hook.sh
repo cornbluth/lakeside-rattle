@@ -18,7 +18,10 @@ TARGET_THIS_MACHINE=1
 SCOPE_RUN=1
 
 input="$(cat)"
-cmd="$(printf '%s' "$input" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("tool_input",{}).get("command",""))' 2>/dev/null)"
+cmd="$(printf '%s' "$input" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("tool_input",{}).get("command",""))' 2>/dev/null)" || {
+  echo "gate: cannot read the hook input; blocking (fail closed)" >&2
+  exit 2
+}
 
 # action id from the table in PATTERNS.md; empty means not consequential
 action=""

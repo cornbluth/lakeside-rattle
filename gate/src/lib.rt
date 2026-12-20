@@ -47,8 +47,9 @@ fn is_used(used: &[u8], id: u8) -> bool
 /// On Allow, the token's id is appended to `used`; on Deny, `used` is unchanged.
 #[total]
 pub fn decide(tokens: &[Token], used: &mut Vec<u8>, req: &Request, at: u32) -> Decision
-    ensures { result ≡ types.Allow → used.new ≡ used.old ++ [ specs.grant_id req.now at tokens.now used.old ] }
-    ensures { result ≡ types.Deny → used.new ≡ used.old }
+    ensures granted { result ≡ types.Allow → specs.grantable req.now at tokens.now used.old ≡ true }
+    ensures spent { result ≡ types.Allow → used.new ≡ used.old ++ [ specs.grant_id req.now at tokens.now used.old ] }
+    ensures unchanged { result ≡ types.Deny → used.new ≡ used.old }
 {
     let mut i = 0;
     while i < tokens.len() {

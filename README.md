@@ -1,0 +1,65 @@
+# lakeside-rattle
+
+**This is a demonstration, not a security control.** It has not been audited. It is built on [Rattle](https://github.com/anthropics/rattle), a research preview that is not maintained and not security audited.
+
+Rattle looks like Rust, and its build fails unless the proofs about the code check. This repo uses it for an approval gate that an AI agent asks before a risky command.
+
+## Status
+
+| Part | State |
+|---|---|
+| `gate/` verified decision core, CLI, Claude Code hook script | Built |
+| Token issuer (Telegram approval) | **Not built.** Tokens are written by hand. |
+| Hook inside a live Claude Code session | **Not tried.** Tested only with sample input. |
+| `eval/` benchmark of Claude writing Rattle | **Not built.** There are no results. |
+
+## What is proved
+
+`decide` in [`gate/src/lib.rt`](gate/src/lib.rt) allows a request only when some token:
+
+- names the same agent, action and target,
+- covers every requested scope bit,
+- is inside its time window, and
+- has not been spent.
+
+On `Allow` it records that token's id. On `Deny` it changes nothing. It does not panic and it terminates. The proof uses no axioms.
+
+It is **not** proved that a valid request is always allowed, that the command-line shell is correct, that the state or token files are intact, or that the agent asks at all. Read [`gate/THREAT_MODEL.md`](gate/THREAT_MODEL.md) before relying on any of it.
+
+## Use
+
+`gate_cli TOKENS STATE < request`
+
+- `TOKENS`: one token per line, `id agent action target scope issued_at ttl`
+- `STATE`: spent ids, one per line
+- request: `agent action target scope now`
+
+```console
+$ echo '1 7 3 5 3 100 60' > tokens.txt
+$ echo '7 3 5 1 120' | gate_cli tokens.txt state.txt
+ALLOW
+$ echo '7 3 5 1 121' | gate_cli tokens.txt state.txt
+DENY
+```
+
+It exits 0 after a decision and 2 on bad input. The hook and its limits are in [`gate/hook/PATTERNS.md`](gate/hook/PATTERNS.md).
+
+## Reproduce
+
+Needs x86-64 Linux, rustup and Bazelisk. Upstream suggests about 12 cores and 32 GiB of RAM.
+
+1. Clone `anthropics/rattle` (tested at `3237c14`).
+2. In `rattle/antt`, run `rustup target add x86_64-unknown-linux-musl`.
+3. In `rattle/rattle`, run `./bootstrap.sh`. It took about 1 h 40 min once, on 24 cores and 30 GiB.
+4. Set `path` in [`gate/MODULE.bazel`](gate/MODULE.bazel) to your `rattle/rattle` folder.
+5. In `gate/`, run `bazel build //:gate //cli:gate_cli`. The binary is `bazel-bin/cli/gate_cli`.
+
+Tested with Bazel 9.4.0.
+
+## Checking the proof bites
+
+Break `gate/src/lib.rt` and rebuild; the build should fail. Each of these did: allowing with no token; dropping the agent, action, target, scope, not-before, expiry or single-use check; and allowing without recording the id.
+
+## What went wrong along the way
+
+The first version of the finished contract accepted an `Allow` with no token at all. The build was green, and the earlier mutation checks had not tried that case. A passing proof shows that the code meets the contract, not that the contract says what you meant.
