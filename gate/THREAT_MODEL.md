@@ -31,7 +31,7 @@ An approval check for consequential actions by an AI agent (first target: Claude
 
 The contract now says both when `Allow` may happen (`granted`) and when it must (`denied`), so a gate that always denied no longer verifies. The end-to-end runs still check the real binary and the shell around it.
 
-Mutation checks on the current code, all refused by the build: allow with no token; drop the agent, action, target or scope check; drop the not-before check; drop the expiry check; drop the single-use check; allow without recording the id.
+Mutation checks on the current code (`tests/mutate.sh`), all refused at the theorem check: allow with no token; drop the agent, action, target or scope check; drop the not-before check; drop the expiry check; drop the single-use check; allow without recording the id; deny a spendable token.
 
 An earlier version of this contract lacked the `granted` clause. It accepted an `Allow` with no token (recording id 0), although this document then claimed I1 to I5 were proved. `granted` closes that gap.
 

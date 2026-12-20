@@ -58,7 +58,7 @@ Tested with Bazel 9.4.0.
 
 ## Checking the proof bites
 
-Break `gate/src/lib.rt` and rebuild; the build should fail. Each of these did: allowing with no token; dropping the agent, action, target, scope, not-before, expiry or single-use check; and allowing without recording the id.
+`gate/tests/mutate.sh` breaks `gate/src/lib.rt` one way at a time and requires each build to fail, after checking the unbroken file builds; per-break logs go to `gate/tests/mutate-logs/`. `gate/tests/e2e.sh` runs the built `gate_cli` through 41 allow, replay, expiry, binding, scope, state-file and bad-input cases. Run both from `gate/` on a machine with Rattle. The ten breaks: allowing with no token; dropping the agent, action, target, scope, not-before, expiry or single-use check; allowing without recording the id; and denying a spendable token. All ten are refused at the theorem check.
 
 ## What went wrong along the way
 
