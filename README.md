@@ -64,3 +64,11 @@ Tested with Bazel 9.4.0.
 ## What went wrong along the way
 
 The first version of the finished contract accepted an `Allow` with no token at all. The build was green, and the earlier mutation checks had not tried that case. A passing proof shows that the code meets the contract, not that the contract says what you meant.
+
+## Contributing
+
+Issues and pull requests are welcome. Most useful: ways past the hook, holes in the spec (a contract that a wrong `decide` would still meet), and new breaks for `tests/mutate.sh`. For a change to `decide` or its proofs, run `tests/mutate.sh` and `tests/e2e.sh` and say so in the pull request. Replies come when there is time; this is a side project.
+
+## License
+
+Copyright 2026 Lakeside Tech. Licensed under the [Apache License, Version 2.0](LICENSE). Rattle itself is a separate project under its own license.
