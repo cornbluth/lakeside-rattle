@@ -1,0 +1,9 @@
+from Prim.Native.Nat use suc, zero
+from RattleGenerated.Prelude use
+    Bool, List, [], cond, eqb, false, true, ℕ, length, ltb, ◌<◌, ◌≡◌, ◌∷◌, ◌++◌
+from native.List use get_elem?
+from std.Bool use cond
+
+abbrev pub has : ℕ → List ℕ → Bool
+has _ [] = false
+has x (y ∷ ys) = cond (eqb x y) true (has x ys)

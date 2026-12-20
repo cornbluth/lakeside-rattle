@@ -1,0 +1,15 @@
+from RattleGenerated.Prelude use ThisTarget
+mod invariants ⦃this_target : ThisTarget⦄ where
+
+from Rattle.gate.crate.given use decide-given
+from Rattle.gate.specs use has
+from Prim.Native.Nat use suc, zero
+from RattleGenerated.Prelude use
+    Bool, List, Some, [], cond, eqb, false, true, ℕ, length, ltb, take, ◌<◌, ◌≡◌, ◌≢◌, ◌∷◌, ◌++◌, ◌-◌
+from native.List use get_elem?
+
+abbrev pub decide {𝓁} : decide-given {𝓁, _}
+decide = record {
+  loop-i = λ now. (j : ℕ) → j < now.i → get_elem? now.issued.now j ≢ Some now.action;
+  loop-i-measure = λ now. length now.issued - now.i;
+}

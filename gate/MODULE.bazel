@@ -1,0 +1,10 @@
+# Copyright 2026 Lakeside Tech
+# SPDX-License-Identifier: Apache-2.0
+
+module(name = "lakeside_gate")
+
+bazel_dep(name = "rattle")
+local_path_override(
+    module_name = "rattle",
+    path = "/path/to/rattle/rattle",
+)

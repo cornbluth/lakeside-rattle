@@ -1,0 +1,22 @@
+from RattleGenerated.Prelude use ThisTarget
+mod proofs ⦃this_target : ThisTarget⦄ where
+
+from Rattle.core.specs.Lemmas.Auto use auto
+from Rattle.core.specs.Lemmas.Unsafe.Elements use take_next, at_take
+from native.List use elements, get_elem?, lengths
+from native.Bool use eqb-eq-true_iff, eqb-eq-false_iff
+from Rattle.gate.specs use has
+from Rattle.gate.crate.needs use decide-returns-then-issued-action-goal
+from Prim.Native.Nat use suc, zero
+from RattleGenerated.Prelude use Bool, List, Some, [], cond, eqb, false, true, ℕ, length, take, ◌<◌, ◌≡◌, ◌∷◌, ◌++◌, ◌-◌, ◌≢◌, inl, inr
+
+-- has a xs is true when the element at i equals a
+pub has-of-get : (xs : List ℕ) (i a : ℕ) → get_elem? xs i ≡ Some a → has a xs ≡ true
+has-of-get [] _ _ h = absurd (grind (get_elem?, h))
+has-of-get (x ∷ xs) zero a h = grind (has, get_elem?, h, eqb-eq-true_iff a x)
+has-of-get (x ∷ xs) (suc j) a h = grind (has, has-of-get xs j a (grind (get_elem?, h)))
+
+pub decide-returns-then-issued-action {𝓁} : decide-returns-then-issued-action-goal {𝓁}
+decide-returns-then-issued-action known = grind (has-of-get, known.element-issued.is, known.if-issued-action.is)
+
+pub ruleset default_tactic = (auto, take_next, at_take)
