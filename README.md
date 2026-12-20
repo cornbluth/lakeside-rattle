@@ -51,7 +51,7 @@ Needs x86-64 Linux, rustup and Bazelisk. Upstream suggests about 12 cores and 32
 1. Clone `anthropics/rattle` (tested at `3237c14`).
 2. In `rattle/antt`, run `rustup target add x86_64-unknown-linux-musl`.
 3. In `rattle/rattle`, run `./bootstrap.sh`. It took about 1 h 40 min once, on 24 cores and 30 GiB.
-4. Set `path` in [`gate/MODULE.bazel`](gate/MODULE.bazel) to your `rattle/rattle` folder.
+4. In `gate/`, copy `.bazelrc.user.example` to `.bazelrc.user` and set the path to your `rattle/rattle` folder. The file is git-ignored.
 5. In `gate/`, run `bazel build //:gate //cli:gate_cli`. The binary is `bazel-bin/cli/gate_cli`.
 
 Tested with Bazel 9.4.0.

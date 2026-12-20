@@ -3,8 +3,6 @@
 
 module(name = "lakeside_gate")
 
+# Rattle is not in a registry. Point Bazel at your local rattle/rattle folder
+# in gate/.bazelrc.user (git-ignored); see gate/.bazelrc.user.example.
 bazel_dep(name = "rattle")
-local_path_override(
-    module_name = "rattle",
-    path = "/path/to/rattle/rattle",
-)

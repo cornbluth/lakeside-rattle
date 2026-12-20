@@ -1,0 +1,2 @@
+# Copy to gate/.bazelrc.user and set the path to your rattle/rattle folder.
+common --override_module=rattle=/path/to/rattle/rattle
